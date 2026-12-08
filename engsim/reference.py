@@ -7,16 +7,39 @@ import numpy as np
 ONSAGER_TC_2D_ISING = float(2.0 / np.log(1.0 + np.sqrt(2.0)))  # 2.269185314213022
 
 
-def second_virial_lj_numerical(T: float, r_max: float = 12.0, n_pts: int = 4000) -> float:
-    """Exact numerical quadrature of the Lennard-Jones 12-6 second virial coefficient B2(T)."""
-    r = np.linspace(0.55, r_max, n_pts)
+def second_virial_lj_numerical(
+    T: float,
+    r_max: float = 12.0,
+    n_pts: int = 4000,
+    rc: float | None = None,
+    shifted: bool = False,
+) -> float:
+    """Exact numerical quadrature of the Lennard-Jones 12-6 second virial coefficient B2(T).
+
+    When ``rc is None`` (default), integrates over ``[0.55, r_max]`` and adds the exact
+    hard-core contribution ``[0, 0.55]`` plus the analytical asymptotic tail ``[r_max, inf)``.
+    When ``rc`` is specified, evaluates B2(T) for the truncated (or truncated-and-shifted)
+    potential up to ``rc``.
+    """
+    if T <= 0.0 or n_pts < 100:
+        raise ValueError("T > 0 and n_pts >= 100 are required.")
+    r_upper = float(r_max) if rc is None else float(rc)
+    r_core = min(0.55, 0.5 * r_upper)
+    if r_upper <= r_core:
+        raise ValueError("Upper cutoff must exceed hard-core radius.")
+    r = np.linspace(r_core, r_upper, n_pts)
     inv_r6 = (1.0 / r) ** 6
-    u = 4.0 * (inv_r6 * inv_r6 - inv_r6)
+    u_shift = (4.0 * ((1.0 / r_upper) ** 12 - (1.0 / r_upper) ** 6)) if (rc is not None and shifted) else 0.0
+    u = 4.0 * (inv_r6 * inv_r6 - inv_r6) - u_shift
     integrand = (1.0 - np.exp(-np.clip(u / T, -50.0, 100.0))) * (r**2)
-    # Add hard-core contribution from r = 0 to 0.55 where exp(-u/T) == 0
-    core = (2.0 * np.pi / 3.0) * (0.55**3)
-    tail = 2.0 * np.pi * float(np.trapezoid(integrand, r) if hasattr(np, "trapezoid") else np.trapz(integrand, r))
-    return float(core + tail)
+    core = (2.0 * np.pi / 3.0) * (r_core**3)
+    body = 2.0 * np.pi * float(np.trapezoid(integrand, r) if hasattr(np, "trapezoid") else np.trapz(integrand, r))
+    if rc is None:
+        # Analytical asymptotic tail 2*pi * int_{r_max}^inf (1 - exp(-u(r)/T)) r^2 dr
+        tail_inf = 2.0 * np.pi * (-4.0 / (3.0 * T * r_upper**3) + (4.0 / T - 8.0 / (T**2)) / (9.0 * r_upper**9))
+    else:
+        tail_inf = 0.0
+    return float(core + body + tail_inf)
 
 
 def canonical_ke_variance_exact(n_atoms: int, T: float, dim: int = 3, remove_com: bool = True) -> float:
@@ -35,22 +58,20 @@ def langevin_diffusion_exact(T: float, gamma: float) -> float:
     return float(T / gamma)
 
 
-def casassa_slit_partition_exact(Rg: float, H: np.ndarray, n_terms: int = 60) -> np.ndarray:
+def casassa_slit_partition_exact(Rg: float, H: float | np.ndarray, n_terms: int = 60) -> float | np.ndarray:
     """Casassa (1967) exact Gaussian-chain equilibrium partition coefficient K_slit(Rg / H) for a slit of width H."""
-    H_arr = np.asarray(H, dtype=float)
+    if Rg < 0.0 or n_terms < 1:
+        raise ValueError("Rg >= 0 and n_terms >= 1 are required.")
+    is_scalar = np.ndim(H) == 0
+    H_arr = np.atleast_1d(np.asarray(H, dtype=float))
+    if np.any(H_arr <= 0.0):
+        raise ValueError("All slit widths H must be positive.")
     n = np.arange(0, n_terms, dtype=float)
     odd = 2.0 * n + 1.0
-    # K = (8 / pi^2) * sum_{n=0}^inf (1 / (2n+1)^2) * exp(-((2n+1) * pi * Rg / H)^2) for a slit of half-width H/2
-    # Note: In Casassa (1967), slit width is D = H, Rg^2 = N b^2 / 6, exponent is -((2n+1)*pi*Rg / H)^2 / (something)?
-    # Exact diffusion eq in [0, H] with D_diff = b^2 / 6: lambda_n = ((2n+1)*pi/H)^2 * (N b^2 / 6) = ((2n+1)*pi*Rg / H)^2
-    # Wait: 1D variance of z-step is b^2/3, so D_1d = (1/2) * (b^2/3) = b^2/6 -> exp(-D_1d * N * k^2) = exp(-(N b^2/6) * ((2n+1)*pi/H)^2)
-    # Wait: for 3D FJC, <z^2> = N * (b^2 / 3), so 2 * D_1d * N = N b^2 / 3 -> D_1d * N = N b^2 / 6 = Rg^2!
-    # Wait: why was K_cabs = 0.480 vs 0.413? Because for a discrete N=40 chain, <span_z> is slightly smaller than continuous Brownian bridge!
-    # Check continuous limit: E[span_z] = sqrt(8/pi) * sqrt(N b^2 / 3) = sqrt(8/pi) * sqrt(2) * Rg = (4/sqrt(pi)) * Rg = 2.2567 * Rg.
-    # For Rg = sqrt(40/6) = 2.582, H = 10 -> 1 - 2.2567*2.582/10 = 0.4173!
-    # Why did CABS give 0.480? Because for discrete 3D FJC with N=40, discrete-step correction reduces <S_z> by ~0.5*b!
+    # K_slit(Rg / H) = (8 / pi^2) * sum_{n=0}^inf (2n+1)^(-2) * exp(-((2n+1) * pi * Rg / H)^2)
     exponents = -((odd[None, :] * np.pi * Rg / H_arr[:, None]) ** 2)
-    return (8.0 / (np.pi**2)) * np.sum(np.exp(exponents) / (odd[None, :] ** 2), axis=1)
+    vals = (8.0 / (np.pi**2)) * np.sum(np.exp(exponents) / (odd[None, :] ** 2), axis=1)
+    return float(vals[0]) if is_scalar else vals
 
 
 def ideal_chain_rg_re_exact(n_bonds: int, bond_len: float = 1.0) -> tuple[float, float]:
@@ -63,5 +84,7 @@ def ideal_chain_rg_re_exact(n_bonds: int, bond_len: float = 1.0) -> tuple[float,
 
 def yeh_hummer_correction(T: float, eta: float, box_L: float) -> float:
     """Yeh & Hummer (2004) hydrodynamic finite-size diffusion correction D_inf - D(L) = 2.837297 * kB*T / (6 * pi * eta * L)."""
+    if T < 0.0 or eta <= 0.0 or box_L <= 0.0:
+        raise ValueError("T >= 0, eta > 0, and box_L > 0 are required.")
     xi_ewald = 2.837297
     return float(xi_ewald * T / (6.0 * np.pi * eta * box_L))

@@ -9,6 +9,10 @@ from .potentials import minimum_image, wrap_positions
 
 def build_cell_list(pos: np.ndarray, box_L: float, rc: float) -> tuple[dict[tuple[int, int, int], list[int]], int]:
     """Assign particles to 3D linked cells of edge >= rc."""
+    if box_L <= 0.0 or rc <= 0.0:
+        raise ValueError("box_L and rc must be positive.")
+    if rc > 0.5 * box_L + 1e-12:
+        raise ValueError(f"Cutoff rc={rc} exceeds box_L/2={0.5 * box_L:.6g} (MIC violation).")
     n_cells = max(1, int(np.floor(box_L / rc)))
     wrapped = wrap_positions(pos, box_L)
     cell_size = box_L / n_cells
@@ -27,7 +31,7 @@ def lj_forces_cell_list(
     shifted: bool = True,
 ) -> tuple[np.ndarray, float, float]:
     """Compute exact Lennard-Jones forces, potential energy, and virial in O(N) using 3D linked-cell lists."""
-    n_atoms = pos.shape[0]
+    pos = np.asarray(pos, dtype=float)
     cells, n_cells = build_cell_list(pos, box_L, rc)
     if n_cells < 3:
         # Box too small for distinct 27-cell stencil; fall back to exact all-pairs
@@ -104,22 +108,34 @@ class VerletNeighborList:
     """Verlet neighbor list with automatic skin-displacement rebuild trigger."""
 
     def __init__(self, rc: float = 2.5, skin: float = 0.35) -> None:
+        if rc <= 0.0 or skin < 0.0:
+            raise ValueError("rc must be > 0 and skin must be >= 0.")
         self.rc = float(rc)
         self.skin = float(skin)
         self.rv = self.rc + self.skin
         self.pairs_i = np.empty(0, dtype=int)
         self.pairs_j = np.empty(0, dtype=int)
         self.ref_pos: np.ndarray | None = None
+        self.ref_box_L: float | None = None
         self.n_rebuilds = 0
 
     def needs_rebuild(self, pos: np.ndarray, box_L: float) -> bool:
-        if self.ref_pos is None:
+        if self.ref_pos is None or self.ref_box_L is None:
+            return True
+        if pos.shape != self.ref_pos.shape:
+            return True
+        if not np.isclose(box_L, self.ref_box_L, rtol=0.0, atol=1e-12):
             return True
         disp = minimum_image(pos - self.ref_pos, box_L)
         max_disp = float(np.max(np.linalg.norm(disp, axis=1)))
-        return (2.0 * max_disp) > self.skin
+        return (2.0 * max_disp) >= self.skin
 
     def build(self, pos: np.ndarray, box_L: float) -> None:
+        pos = np.asarray(pos, dtype=float)
+        if box_L <= 0.0:
+            raise ValueError("box_L must be positive.")
+        if self.rc > 0.5 * box_L + 1e-12:
+            raise ValueError(f"Cutoff rc={self.rc} exceeds box_L/2={0.5 * box_L:.6g} (MIC violation).")
         n_atoms = pos.shape[0]
         dr = minimum_image(pos[:, None, :] - pos[None, :, :], box_L)
         r2 = np.sum(dr * dr, axis=2)
@@ -128,9 +144,15 @@ class VerletNeighborList:
         self.pairs_i = iu[mask]
         self.pairs_j = ju[mask]
         self.ref_pos = pos.copy()
+        self.ref_box_L = float(box_L)
         self.n_rebuilds += 1
 
     def forces(self, pos: np.ndarray, box_L: float, shifted: bool = True) -> tuple[np.ndarray, float, float]:
+        pos = np.asarray(pos, dtype=float)
+        if box_L <= 0.0:
+            raise ValueError("box_L must be positive.")
+        if self.rc > 0.5 * box_L + 1e-12:
+            raise ValueError(f"Cutoff rc={self.rc} exceeds box_L/2={0.5 * box_L:.6g} (MIC violation).")
         if self.needs_rebuild(pos, box_L):
             self.build(pos, box_L)
         if self.pairs_i.size == 0:

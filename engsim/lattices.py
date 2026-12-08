@@ -15,6 +15,10 @@ def make_fcc_lattice(n_cells: int, rho: float) -> tuple[np.ndarray, float]:
     box_L : float
         Cubic simulation box length L = (N / rho)^(1/3).
     """
+    if n_cells < 1:
+        raise ValueError("n_cells must be >= 1.")
+    if rho <= 0.0:
+        raise ValueError("Number density rho must be positive.")
     n_atoms = 4 * (n_cells**3)
     box_L = float((n_atoms / rho) ** (1.0 / 3.0))
     a = box_L / n_cells
@@ -40,6 +44,10 @@ def make_fcc_lattice(n_cells: int, rho: float) -> tuple[np.ndarray, float]:
 
 def make_sc_lattice(n_cells: int, rho: float) -> tuple[np.ndarray, float]:
     """Build a 3D Simple Cubic (SC) lattice with N = n_cells^3 particles."""
+    if n_cells < 1:
+        raise ValueError("n_cells must be >= 1.")
+    if rho <= 0.0:
+        raise ValueError("Number density rho must be positive.")
     n_atoms = n_cells**3
     box_L = float((n_atoms / rho) ** (1.0 / 3.0))
     a = box_L / n_cells
@@ -57,6 +65,14 @@ def init_velocities(
     exact_T: bool = True,
 ) -> np.ndarray:
     """Draw Maxwell-Boltzmann velocities with zero center-of-mass momentum."""
+    if n_atoms < 1:
+        raise ValueError("n_atoms must be >= 1.")
+    if dim < 1:
+        raise ValueError("dim must be >= 1.")
+    if T_target < 0.0:
+        raise ValueError("T_target must be non-negative.")
+    if T_target == 0.0:
+        return np.zeros((n_atoms, dim), dtype=float)
     gen = np.random.default_rng() if rng is None else rng
     vel = gen.normal(0.0, np.sqrt(T_target), size=(n_atoms, dim))
     vel -= np.mean(vel, axis=0, keepdims=True)

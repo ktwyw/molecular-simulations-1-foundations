@@ -46,6 +46,7 @@ def panel_label(ax, text: str, x: float = 0.03, y: float = 0.95, **kwargs) -> No
         "fontweight": "bold",
         "va": "top",
         "ha": "left",
+        "bbox": {"facecolor": "white", "alpha": 0.85, "edgecolor": "none", "pad": 1.2},
     }
     opts.update(kwargs)
     ax.text(x, y, text, **opts)

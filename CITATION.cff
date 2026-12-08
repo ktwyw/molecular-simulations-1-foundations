@@ -3,14 +3,17 @@ message: "If you use this book or software, please cite it using the metadata be
 title: "engsim: Molecular dynamics and Monte Carlo simulation from scratch in Python"
 version: 0.1.0
 date-released: 2026-11-19
-url: "https://github.com/ktwyw/engsim"
+url: "https://ktwyw.github.io/engsim/"
 repository-code: "https://github.com/ktwyw/engsim"
-license: MIT
+license:
+  - MIT
+  - CC-BY-4.0
 authors:
   - family-names: Wang
     given-names: Yanwei
+    email: yanwei.wang@nu.edu.kz
     orcid: "https://orcid.org/0000-0002-8488-9833"
-    affiliation: "School of Engineering and Digital Sciences, Nazarbayev University"
+    affiliation: "Department of Chemical and Materials Engineering, School of Engineering, Nazarbayev University, Astana, Kazakhstan"
 keywords:
   - molecular-dynamics
   - monte-carlo

@@ -61,15 +61,15 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 | Ch 5 · Canonical $NVT$ kinetic variance | `bussi_csvr_thermostat` vs `berendsen_thermostat` | Exact $\mathrm{Var}(K) = \frac{3N-3}{2}T^2$ | exact vs collapsed |
 | Ch 6 · BAOAB Langevin harmonic variance | `baoab_langevin_step` at large $\Delta t = 0.25$ | Exact $\langle x^2 \rangle = k_B T / k = 1.0$ | $< 8\%$ |
 | Ch 7 · Nosé–Hoover Chain-2 ergodicity | `nose_hoover_chain2_1d_step` on 1D HO | Exact Gaussian $\langle x^2 \rangle = 1, \langle x^4 \rangle = 3$ | restored |
-| Ch 8 · Ideal-gas $NPT$ barostat EOS | `berendsen_barostat_scale` + CSVR | Exact $\langle \rho \rangle = P_0 / T_0 = 0.25$ | $< 10\%$ |
+| Ch 8 · Ideal-gas $NPT$ barostat EOS & variance | `berendsen_barostat_scale` + CSVR | Exact $\langle \rho \rangle = P_0 / T_0 = 0.25$ & suppressed $\mathrm{Var}(V)$ | $< 10\%$ |
 | Ch 9 · $O(N)$ MC $\Delta U$ vs full $O(N^2)$ | `lj_single_particle_energy` | Exact $U_{\text{after}} - U_{\text{before}}$ | $< 10^{-11}$ |
 | Ch 10 · Ideal-gas Grand Canonical MC | $\mu VT$ insertion/deletion Markov chain | Exact Poisson $\mathrm{Var}(N) = \langle N \rangle = zV$ | $< 6\%$ |
 | Ch 11 · 2D Ising phase transition | `ising_2d_wolff_step` & `ising_2d_metropolis_sweep` | Onsager $T_c = 2/\ln(1+\sqrt{2}) = 2.269185$ | exact $E_{\text{gs}}=-2J$ |
-| Ch 12 · Widom insertion virial limit | `widom_excess_chemical_potential` | $\beta\mu_{\text{ex}} \to 2 B_2(T)\rho$ & Boyle $T_B^* \approx 3.42$ | verified |
+| Ch 12 · Widom insertion + $2 u_{\text{tail}}$ virial limit | `widom_excess_chemical_potential` + `lj_tail_corrections` | $\beta\mu_{\text{ex}} \to 2 B_2(T)\rho$ & exact Boyle $T_B^* = 3.4179$ | verified |
 | Ch 13 · Einstein MSD vs Green–Kubo VACF | `compute_msd` & `autocorrelation_fft` | Exact Langevin $C_v(t) = 3Te^{-\gamma t}, D = T/\gamma$ | $< 12\%$ |
-| Ch 14 · Stress symmetry & RNEMD swaps | `lj_forces_all_pairs(..., return_stress=True)` | $S_{xy} = S_{yx}$ and exact momentum/KE swap | $< 10^{-12}$ |
+| Ch 14 · Equilibrated GK viscosity, stress symmetry & RNEMD | `lj_forces_all_pairs(..., return_stress=True)` | $S_{xy} = S_{yx}$, liquid $\eta^* \approx 1.4$, exact momentum/KE swap | $< 10^{-12}$ |
 | Ch 15 · Polymer chains & CABS partitioning | `sample_freely_jointed_chains` & `cabs_slit_partition_coefficient` | Exact $\langle R_e^2 \rangle = Nb^2$ & Casassa (1967) series | $< 5\%$ |
-| Ch 16 · Yeh–Hummer $1/L$ finite-size scaling | `yeh_hummer_correction` linear fit + LAMMPS deck | Exact $D_\infty$ intercept & `pair_modify shift yes` | $< 10^{-12}$ |
+| Ch 16 · Yeh–Hummer $1/L$ scaling algebra & LAMMPS deck | `yeh_hummer_correction` + `generate_lammps_ljts_deck` | Exact $1/L$ intercept $D_\infty$ & `pair_modify shift yes` | $< 10^{-12}$ |
 
 ---
 
@@ -177,7 +177,7 @@ Sample solutions: [Chapter 1](solutions/part1_nve_md/01_solutions.ipynb) · [2](
 | `engsim.plotting` | Shared publication Matplotlib style (`use_style`) and `panel_label` |
 | `engsim.reference` | Exact analytical benchmarks (`ONSAGER_TC_2D_ISING`, `second_virial_lj_numerical`, `canonical_ke_variance_exact`, `langevin_vacf_exact`, `casassa_slit_partition_exact`, `yeh_hummer_correction`) |
 
-Run the test suite with `pytest -q`.
+Run the test suite with `pytest -q` (unit, physical-validation, reference, regression, and 32-notebook integrity checks) and static analysis with `python -m pyflakes engsim tests scripts`.
 
 ---
 
@@ -188,6 +188,39 @@ Run the test suite with `pytest -q`.
 - [`computational-materials-software`](https://github.com/ktwyw/computational-materials-software) — Curated directory of electronic structure, MD, MC, and continuum simulation software.
 - [`engthermo`](https://github.com/ktwyw/engthermo), [`engstoch`](https://github.com/ktwyw/engstoch), [`engtransport`](https://github.com/ktwyw/engtransport), [`engprocess`](https://github.com/ktwyw/engprocess), and [`onsager-variational-methods`](https://github.com/ktwyw/onsager-variational-methods).
 
-## Author, Citing & License
+## Roadmap
 
-**Yanwei Wang** — School of Engineering and Digital Sciences, Nazarbayev University, Astana, Kazakhstan ([ORCID: 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)). Cite via [`CITATION.cff`](CITATION.cff). Code is licensed under [MIT](LICENSE); text, figures, and executed notebook outputs under [CC BY 4.0](DATA_LICENSE.md).
+- Stochastic cell-rescaling (C-rescale) and Martyna–Tobias–Klein (MTK) barostats sampling exact $NPT$ volume fluctuations alongside Berendsen coupling.
+- Long-range electrostatics (Ewald summation) and rigid-body / SHAKE constraint integration.
+- Enhanced sampling methods (umbrella sampling, WHAM, and Wang–Landau density of states).
+- Direct LAMMPS reference tables bundled for end-to-end liquid-state transport cross-checks.
+
+Corrections and suggestions are welcome through the
+[issue tracker](https://github.com/ktwyw/engsim/issues).
+
+## Author
+
+**Yanwei Wang**, Department of Chemical and Materials Engineering, School of Engineering, Nazarbayev
+University, Astana, Kazakhstan · yanwei.wang@nu.edu.kz ·
+[GitHub @ktwyw](https://github.com/ktwyw) ·
+[ORCID 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)
+
+## Citing
+
+To cite this book or the `engsim` package, use the **Cite this repository** button on this page
+(from [`CITATION.cff`](CITATION.cff)), or:
+
+```bibtex
+@software{Wang2026engsim,
+  author  = {Wang, Yanwei},
+  title   = {engsim: {Molecular} dynamics and {Monte} {Carlo} simulation from scratch in {Python}},
+  version = {0.1.0},
+  year    = {2026},
+  url     = {https://github.com/ktwyw/engsim}
+}
+```
+
+## License
+
+- Code (`engsim/`, `tests/`, `scripts/` and the code cells of the notebooks): [MIT](LICENSE).
+- Text, figures and notebook outputs: [CC BY 4.0](DATA_LICENSE.md).

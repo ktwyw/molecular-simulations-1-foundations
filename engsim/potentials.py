@@ -7,16 +7,22 @@ import numpy as np
 
 def wrap_positions(pos: np.ndarray, box_L: float) -> np.ndarray:
     """Wrap particle coordinates into the primary periodic box [0, L)^d."""
+    if box_L <= 0.0:
+        raise ValueError("box_L must be positive.")
     return np.mod(pos, box_L)
 
 
 def minimum_image(dr: np.ndarray, box_L: float) -> np.ndarray:
     """Apply the cubic periodic Minimum-Image Convention (MIC) to displacement vectors."""
+    if box_L <= 0.0:
+        raise ValueError("box_L must be positive.")
     return dr - box_L * np.round(dr / box_L)
 
 
 def lj_tail_corrections(rho: float, rc: float) -> tuple[float, float]:
     """Standard isotropic long-range tail corrections (u_tail per particle, P_tail) for unshifted LJ."""
+    if rho < 0.0 or rc <= 0.0:
+        raise ValueError("rho must be >= 0 and rc must be > 0.")
     sr3 = (1.0 / rc) ** 3
     sr9 = sr3**3
     u_tail = (8.0 / 3.0) * np.pi * rho * (sr9 / 3.0 - sr3)
@@ -46,7 +52,14 @@ def lj_forces_all_pairs(
     return_stress : bool
         If True, also return the 3x3 virial stress sum sum_{i<j} r_ij_alpha * f_ij_beta.
     """
-    n_atoms = pos.shape[0]
+    pos = np.asarray(pos, dtype=float)
+    if pos.ndim != 2:
+        raise ValueError("pos must be a 2D array of shape (N, d).")
+    if box_L <= 0.0 or rc <= 0.0:
+        raise ValueError("box_L and rc must be positive.")
+    if rc > 0.5 * box_L + 1e-12:
+        raise ValueError(f"Cutoff rc={rc} exceeds half the periodic box length box_L/2={0.5 * box_L:.6g} (MIC violation).")
+    n_atoms, dim = pos.shape
     rc2 = rc * rc
     inv_rc6 = (1.0 / rc2) ** 3
     u_shift = 4.0 * (inv_rc6 * inv_rc6 - inv_rc6) if shifted else 0.0
@@ -64,13 +77,15 @@ def lj_forces_all_pairs(
     if not np.any(mask):
         zeros_f = np.zeros_like(pos)
         if return_stress:
-            return zeros_f, 0.0, 0.0, np.zeros((3, 3))
+            return zeros_f, 0.0, 0.0, np.zeros((dim, dim), dtype=float)
         return zeros_f, 0.0, 0.0
 
     i_act = iu[mask]
     j_act = ju[mask]
     dr_act = dr[i_act, j_act]
     r2_act = r2_pairs[mask]
+    if np.any(r2_act <= 0.0):
+        raise ValueError("Overlapping particles (r = 0) encountered in lj_forces_all_pairs.")
 
     inv_r2 = 1.0 / r2_act
     inv_r6 = inv_r2 * inv_r2 * inv_r2
@@ -104,6 +119,14 @@ def lj_single_particle_energy(
     shifted: bool = True,
 ) -> float:
     """O(N) potential energy of particle `idx` placed at `trial_pos` interacting with all other N-1 particles."""
+    pos = np.asarray(pos, dtype=float)
+    trial_pos = np.asarray(trial_pos, dtype=float)
+    if pos.ndim != 2 or not (0 <= idx < pos.shape[0]):
+        raise ValueError("pos must be 2D and idx must satisfy 0 <= idx < N.")
+    if box_L <= 0.0 or rc <= 0.0:
+        raise ValueError("box_L and rc must be positive.")
+    if rc > 0.5 * box_L + 1e-12:
+        raise ValueError(f"Cutoff rc={rc} exceeds half the periodic box length box_L/2={0.5 * box_L:.6g} (MIC violation).")
     dr = trial_pos[None, :] - pos
     dr = minimum_image(dr, box_L)
     r2 = np.sum(dr * dr, axis=1)
@@ -112,7 +135,10 @@ def lj_single_particle_energy(
     mask = r2 < rc2
     if not np.any(mask):
         return 0.0
-    inv_r6 = (1.0 / r2[mask]) ** 3
+    r2_act = r2[mask]
+    if np.any(r2_act <= 1e-24):
+        return float(np.inf)
+    inv_r6 = (1.0 / r2_act) ** 3
     inv_rc6 = (1.0 / rc2) ** 3
     u_shift = 4.0 * (inv_rc6 * inv_rc6 - inv_rc6) if shifted else 0.0
     return float(np.sum(4.0 * (inv_r6 * inv_r6 - inv_r6) - u_shift))

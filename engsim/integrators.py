@@ -38,10 +38,15 @@ def velocity_verlet_step(
 
 def berendsen_thermostat(vel: np.ndarray, T_target: float, dt: float, tau_T: float) -> np.ndarray:
     """Berendsen weak-coupling velocity rescaling (deterministic, suppresses canonical variance)."""
+    if T_target < 0.0 or dt < 0.0 or tau_T <= 0.0:
+        raise ValueError("T_target >= 0, dt >= 0, and tau_T > 0 are required.")
+    if dt > tau_T:
+        raise ValueError(f"Berendsen thermostat requires dt <= tau_T for non-negative scaling (got dt={dt} > tau_T={tau_T}).")
     _, T_curr = kinetic_energy_and_temp(vel)
     if T_curr <= 1e-16:
         return vel
-    lam = np.sqrt(1.0 + (dt / tau_T) * (T_target / T_curr - 1.0))
+    scale2 = max(1.0 + (dt / tau_T) * (T_target / T_curr - 1.0), 0.0)
+    lam = float(np.sqrt(scale2))
     return vel * lam
 
 
@@ -51,23 +56,31 @@ def bussi_csvr_thermostat(
     dt: float,
     tau_T: float,
     rng: np.random.Generator,
+    remove_com_dof: bool = True,
 ) -> np.ndarray:
     """Bussi-Donadio-Parrinello (2007) Canonical Sampling through Velocity Rescaling (CSVR)."""
+    if T_target < 0.0 or dt < 0.0 or tau_T <= 0.0:
+        raise ValueError("T_target >= 0, dt >= 0, and tau_T > 0 are required.")
     n_atoms, dim = vel.shape
-    dof = dim * (n_atoms - 1) if n_atoms > 1 else dim * n_atoms
+    dof = dim * (n_atoms - 1) if (remove_com_dof and n_atoms > 1) else dim * n_atoms
+    c = float(np.exp(-dt / tau_T))
+    if T_target == 0.0:
+        return vel * float(np.sqrt(c))
     ke = 0.5 * float(np.sum(vel * vel))
     if ke <= 1e-16:
         return vel
     ke_target = 0.5 * dof * T_target
-    c = float(np.exp(-dt / tau_T))
     R1 = float(rng.normal(0.0, 1.0))
+    if dof == 1:
+        # Bussi-Donadio-Parrinello (2007) Eq. (A8) signed scaling for 1-DOF systems
+        alpha = float(np.sqrt(c) + R1 * np.sqrt((1.0 - c) * ke_target / ke))
+        return vel * alpha
     # Sum of squares of (dof - 1) independent standard normals = chi^2(dof - 1) = 2 * Gamma((dof - 1)/2, 1)
-    if dof > 1:
-        sum_r2 = 2.0 * float(rng.gamma(0.5 * (dof - 1), 1.0))
-    else:
-        sum_r2 = 0.0
-    alpha2 = c + (1.0 - c) * (ke_target / (dof * ke)) * (R1 * R1 + sum_r2) + 2.0 * R1 * np.sqrt(c * (1.0 - c) * (ke_target / (dof * ke)))
-    alpha = np.sqrt(max(alpha2, 1e-12))
+    sum_r2 = 2.0 * float(rng.gamma(0.5 * (dof - 1), 1.0))
+    ratio = (1.0 - c) * ke_target / (dof * ke)
+    a = float(np.sqrt(c) + R1 * np.sqrt(ratio))
+    alpha2 = a * a + ratio * sum_r2
+    alpha = float(np.sqrt(max(alpha2, 0.0)))
     return vel * alpha
 
 
@@ -79,8 +92,10 @@ def andersen_thermostat(
     rng: np.random.Generator,
 ) -> np.ndarray:
     """Andersen stochastic collision thermostat (collision probability nu * dt per particle)."""
+    if T_target < 0.0 or dt < 0.0 or nu < 0.0:
+        raise ValueError("T_target >= 0, dt >= 0, and nu >= 0 are required.")
     n_atoms, dim = vel.shape
-    collide = rng.random(n_atoms) < (nu * dt)
+    collide = rng.random(n_atoms) < min(nu * dt, 1.0)
     if np.any(collide):
         vel = vel.copy()
         vel[collide] = rng.normal(0.0, np.sqrt(T_target), size=(int(np.sum(collide)), dim))
@@ -100,6 +115,8 @@ def baoab_langevin_step(
     unwrapped: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, np.ndarray | None]:
     """Symmetric BAOAB Langevin dynamics step (Leimkuhler & Matthews, exact configurational sampling)."""
+    if T_target < 0.0 or gamma < 0.0 or dt < 0.0:
+        raise ValueError("T_target >= 0, gamma >= 0, and dt >= 0 are required.")
     # B: half-step kick
     v = vel + 0.5 * dt * forces
     # A: half-step drift
@@ -129,6 +146,8 @@ def nose_hoover_1d_step(
     force_1d: Callable[[float], float],
 ) -> tuple[float, float, float]:
     """Symmetric Martyna-Tuckerman operator-split Nosé-Hoover step for a 1D particle (m=1)."""
+    if T_target < 0.0 or Q <= 0.0:
+        raise ValueError("T_target >= 0 and Q > 0 are required.")
     # Half-step thermostat
     zeta = zeta + 0.25 * dt * (v * v - T_target) / Q
     v = v * float(np.exp(-0.5 * dt * zeta))
@@ -156,6 +175,8 @@ def nose_hoover_chain2_1d_step(
     force_1d: Callable[[float], float],
 ) -> tuple[float, float, float, float]:
     """Symmetric 2-chain Nosé-Hoover (NHC-2) step for a 1D particle restoring full ergodicity."""
+    if T_target < 0.0 or Q1 <= 0.0 or Q2 <= 0.0:
+        raise ValueError("T_target >= 0, Q1 > 0, and Q2 > 0 are required.")
     def nhc_half(v_in: float, z1: float, z2: float, h: float) -> tuple[float, float, float]:
         G2 = (Q1 * z1 * z1 - T_target) / Q2
         z2 += 0.25 * h * G2
@@ -190,6 +211,8 @@ def berendsen_barostat_scale(
     kappa_T: float = 0.05,
 ) -> tuple[np.ndarray, float]:
     """Isotropic Berendsen pressure coupling scaling box_L and particle coordinates."""
+    if box_L <= 0.0 or dt < 0.0 or tau_P <= 0.0 or kappa_T <= 0.0:
+        raise ValueError("box_L > 0, dt >= 0, tau_P > 0, and kappa_T > 0 are required.")
     mu3 = 1.0 - (kappa_T * dt / tau_P) * (P_target - P_curr)
     mu = float(np.clip(mu3, 0.90, 1.10) ** (1.0 / 3.0))
     return pos * mu, float(box_L * mu)

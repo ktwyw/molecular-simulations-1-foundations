@@ -14,9 +14,13 @@ def compute_rdf(
     r_max: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Compute the radial distribution function g(r) from a trajectory of shape (n_frames, N, 3)."""
+    if box_L <= 0.0 or n_bins < 1:
+        raise ValueError("box_L > 0 and n_bins >= 1 are required.")
     traj = np.asarray(trajectory, dtype=float)
     if traj.ndim == 2:
         traj = traj[None, :, :]
+    if traj.ndim != 3 or traj.shape[2] != 3 or traj.shape[1] < 2:
+        raise ValueError("trajectory must have shape (n_frames, N, 3) or (N, 3) with N >= 2.")
     n_frames, n_atoms, _ = traj.shape
     rmax = 0.5 * box_L if r_max is None else min(float(r_max), 0.5 * box_L)
     edges = np.linspace(0.0, rmax, n_bins + 1)
@@ -40,6 +44,8 @@ def compute_rdf(
 def compute_msd(unwrapped_traj: np.ndarray) -> np.ndarray:
     """Compute Mean-Squared Displacement <|r(t) - r(0)|^2> over multiple time origins from (n_frames, N, d)."""
     traj = np.asarray(unwrapped_traj, dtype=float)
+    if traj.ndim < 2 or traj.shape[0] < 1:
+        raise ValueError("unwrapped_traj must have at least 2 dimensions and 1 frame.")
     n_frames = traj.shape[0]
     msd = np.zeros(n_frames, dtype=float)
     for lag in range(1, n_frames):
@@ -49,8 +55,16 @@ def compute_msd(unwrapped_traj: np.ndarray) -> np.ndarray:
 
 
 def autocorrelation_fft(series: np.ndarray) -> np.ndarray:
-    """Fast O(M log M) unbiased autocorrelation function <A(0) A(t)> via Wiener-Khinchin FFT."""
+    """Fast O(M log M) unbiased autocorrelation function <A(0) A(t)> via Wiener-Khinchin FFT.
+
+    Input shapes:
+    - (M,): scalar series <A(0) A(t)>
+    - (M, K): K independent scalar series, averaged over axis 1
+    - (M, N, d): N vector trajectories in d dimensions, summed over components and averaged over particles
+    """
     x = np.asarray(series, dtype=float)
+    if x.ndim < 1 or x.shape[0] < 1:
+        raise ValueError("series must be non-empty along axis 0.")
     n = x.shape[0]
     n_fft = 1 << (2 * n - 1).bit_length()
     fx = np.fft.rfft(x, n=n_fft, axis=0)
@@ -60,13 +74,15 @@ def autocorrelation_fft(series: np.ndarray) -> np.ndarray:
         return acf_raw / counts
     # Average over all particles and sum over spatial components for vector VACF <v(0) . v(t)>
     if x.ndim == 3:
-        # shape (n_frames, N, 3) -> sum over axis=2, mean over axis=1
+        # shape (n_frames, N, d) -> sum over axis=2, mean over axis=1
         return np.mean(np.sum(acf_raw, axis=2), axis=1) / counts
     return np.mean(acf_raw, axis=1) / counts
 
 
 def green_kubo_integral(acf: np.ndarray, dt: float) -> np.ndarray:
     """Cumulative trapezoidal integral of an autocorrelation function."""
+    if dt <= 0.0:
+        raise ValueError("dt must be positive.")
     y = np.asarray(acf, dtype=float)
     out = np.zeros_like(y)
     if len(y) > 1:

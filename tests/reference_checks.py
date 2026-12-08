@@ -116,11 +116,18 @@ def _build_all_checks() -> None:
     check("Ch11", "2D Ising ferromagnetic ground-state energy per spin", "Exact -2 J", e_ord, -2.0, atol=1e-12)
     check("Ch11", "2D Ising Onsager critical temperature T_c", "2 / ln(1 + sqrt(2))", ref.ONSAGER_TC_2D_ISING, 2.269185314, rtol=1e-8)
 
-    # Ch 12: Second virial coefficient Boyle temperature sign check & Widom low-density limit
+    # Ch 12: Second virial coefficient Boyle temperature & tail identity
     B2_low = ref.second_virial_lj_numerical(T=1.0)
     B2_high = ref.second_virial_lj_numerical(T=5.0)
-    check("Ch12", "LJ second virial B2(T=1.0) < 0 (attractive)", "Negative below Boyle T~3.42", float(B2_low < 0.0), 1.0, atol=1e-12)
-    check("Ch12", "LJ second virial B2(T=5.0) > 0 (repulsive)", "Positive above Boyle T~3.42", float(B2_high > 0.0), 1.0, atol=1e-12)
+    B2_boyle = ref.second_virial_lj_numerical(T=3.417928)
+    check("Ch12", "LJ second virial B2(T=1.0) < 0 (attractive)", "Negative below Boyle T=3.4179", float(B2_low < 0.0), 1.0, atol=1e-12)
+    check("Ch12", "LJ second virial B2(T=5.0) > 0 (repulsive)", "Positive above Boyle T=3.4179", float(B2_high > 0.0), 1.0, atol=1e-12)
+    check("Ch12", "LJ second virial vanishes at exact Boyle T*=3.417928", "Exact B2(T_B*) = 0", B2_boyle, 0.0, atol=1e-4)
+
+    # Ch 14: Central-force virial stress symmetry and trace == scalar virial
+    _, _, w_s, S_vir = es.lj_forces_all_pairs(pos_mc, L_mc, rc=2.5, shifted=True, return_stress=True)
+    check("Ch14", "Virial stress tensor symmetry max|S - S^T|", "Exact central-force symmetry", float(np.max(np.abs(S_vir - S_vir.T))), 0.0, atol=1e-12)
+    check("Ch14", "Virial stress trace tr(S) == scalar virial W", "Exact trace identity", float(np.trace(S_vir)), w_s, rtol=1e-12)
 
     # Ch 13: FFT autocorrelation exact match with direct O(M^2) VACF
     sig = rng.normal(0.0, 1.0, size=(64, 8, 3))
