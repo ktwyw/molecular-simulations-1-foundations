@@ -1,4 +1,4 @@
-"""Shared publication Matplotlib style and panel helpers for engsim."""
+"""Shared publication Matplotlib style and panel helpers for molecular_simulations_1_foundations."""
 
 from __future__ import annotations
 

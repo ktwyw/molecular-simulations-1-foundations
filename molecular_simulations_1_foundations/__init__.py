@@ -1,4 +1,4 @@
-"""engsim — Molecular dynamics and Monte Carlo simulation from scratch in Python."""
+"""molecular_simulations_1_foundations — Molecular simulations in Python, Volume I: Foundations."""
 
 from .analysis import (
     autocorrelation_fft,
@@ -44,7 +44,7 @@ from .potentials import (
 from . import reference
 from .units import ARGON, KB_SI, KRYPTON, LJUnitSystem, METHANE, NA_SI
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "ARGON",

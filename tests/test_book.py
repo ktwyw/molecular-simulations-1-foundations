@@ -1,14 +1,14 @@
-"""Unit tests for core engsim modules."""
+"""Unit tests for core molecular_simulations_1_foundations modules."""
 
 from __future__ import annotations
 
 import unittest
 import numpy as np
 
-import engsim as es
+import molecular_simulations_1_foundations as es
 
 
-class TestEngsimCore(unittest.TestCase):
+class TestMolecularSimulationsCore(unittest.TestCase):
     def test_fcc_and_sc_lattices(self) -> None:
         p_fcc, L_fcc = es.make_fcc_lattice(3, rho=0.8)
         self.assertEqual(p_fcc.shape, (108, 3))

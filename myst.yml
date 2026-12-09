@@ -1,8 +1,8 @@
 # Jupyter Book 2 (mystmd) configuration
 version: 1
 project:
-  title: "Molecular simulation from scratch in Python"
-  description: "Molecular dynamics and Monte Carlo simulation from scratch in Python: an open book of 16 executed Jupyter notebooks with a compact NumPy package; every result checked."
+  title: "Molecular simulations in Python. Volume I: Foundations"
+  description: "Molecular dynamics and Monte Carlo simulation from scratch in Python: Volume I (Foundations) of the Molecular Simulations series, an open book of 16 chapters (32 executed Jupyter notebooks with worked solutions) and a compact pure-NumPy package."
   keywords:
     - molecular-dynamics
     - monte-carlo
@@ -13,9 +13,11 @@ project:
     - python
   authors:
     - name: Yanwei Wang
+      email: wangyanwei@gmail.com
+      url: https://research.nu.edu.kz/en/persons/yanwei-wang/
       orcid: 0000-0002-8488-9833
-      affiliation: Department of Chemical and Materials Engineering, School of Engineering, Nazarbayev University, Astana, Kazakhstan
-  github: https://github.com/ktwyw/engsim
+      affiliation: School of Engineering, Nazarbayev University, Astana, Kazakhstan
+  github: https://github.com/ktwyw/molecular-simulations-1-foundations
   license:
     content: CC-BY-4.0
     code: MIT
@@ -68,9 +70,11 @@ project:
         - file: solutions/part4_transport_lammps/14_solutions.ipynb
         - file: solutions/part4_transport_lammps/15_solutions.ipynb
         - file: solutions/part4_transport_lammps/16_solutions.ipynb
-    - file: docs/notation.md
-    - file: docs/references.md
+    - title: "Appendices"
+      children:
+        - file: docs/notation.md
+        - file: docs/references.md
 site:
   template: book-theme
   options:
-    logo_text: "Molecular simulation from scratch"
+    logo_text: "Molecular simulations I: Foundations"

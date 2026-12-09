@@ -1,17 +1,16 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "engsim"
-version = "0.1.0"
-description = "Molecular dynamics and Monte Carlo simulation from scratch in Python: an open book of 16 executed Jupyter notebooks with a compact NumPy package; every result checked."
+name = "molecular-simulations-1-foundations"
+version = "0.2.0"
+description = "Molecular simulations in Python, Volume I (Foundations): molecular dynamics and Monte Carlo simulation from scratch in 16 executed Jupyter notebooks with worked solutions and a pure-NumPy package."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
-license-files = ["LICENSE", "DATA_LICENSE.md"]
+license = { text = "MIT" }
 authors = [
-    { name = "Yanwei Wang", email = "yanwei.wang@nu.edu.kz" }
+    { name = "Yanwei Wang", email = "wangyanwei@gmail.com" }
 ]
 keywords = [
     "molecular-dynamics",
@@ -27,8 +26,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://ktwyw.github.io/engsim/"
-Repository = "https://github.com/ktwyw/engsim"
+Homepage = "https://ktwyw.github.io/molecular-simulations-1-foundations/"
+Repository = "https://github.com/ktwyw/molecular-simulations-1-foundations"
+"Author Profile" = "https://research.nu.edu.kz/en/persons/yanwei-wang/"
 
 [project.optional-dependencies]
 book = [
@@ -38,19 +38,22 @@ book = [
     "jupyterlab",
     "nbconvert",
     "nbformat>=5.9",
+    "nbclient>=0.9",
     "ipykernel",
 ]
 test = [
-    "pytest",
+    "pytest>=7.4",
     "scipy>=1.10",
     "matplotlib>=3.7",
     "nbformat>=5.9",
+    "nbclient>=0.9",
+    "ipykernel",
     "pyflakes",
 ]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["engsim*"]
+include = ["molecular_simulations_1_foundations*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

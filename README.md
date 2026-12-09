@@ -1,11 +1,13 @@
 <div align="center">
 
-# Molecular simulation from scratch in Python
+# Molecular simulations in Python. Volume I: Foundations
+
+## Molecular dynamics and Monte Carlo simulation from scratch
 
 **An open book of 16 chapters (32 executed Jupyter notebooks with solutions) on molecular dynamics and Monte Carlo simulation, with a pure-NumPy package; every result checked against exact statistical mechanics and LAMMPS.**
 
-[![tests](https://github.com/ktwyw/engsim/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engsim/actions/workflows/tests.yml)
-[![book](https://github.com/ktwyw/engsim/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engsim/)
+[![tests](https://github.com/ktwyw/molecular-simulations-1-foundations/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/molecular-simulations-1-foundations/actions/workflows/tests.yml)
+[![book](https://github.com/ktwyw/molecular-simulations-1-foundations/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/molecular-simulations-1-foundations/)
 [![python](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
 [![notebooks](https://img.shields.io/badge/notebooks-32%20executed-brightgreen.svg)](#whats-inside)
 [![code license: MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
@@ -25,7 +27,7 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 
 > **Start in 60 seconds:** open [Chapter 1 — Pair potentials, reduced units, and periodic boundary conditions](notebooks/part1_nve_md/01_potentials_and_pbc.ipynb) or [Chapter 5 — Berendsen vs Bussi–Donadio–Parrinello (CSVR) thermostats](notebooks/part2_ensembles/05_berendsen_and_bussi_csvr.ipynb) directly on GitHub; every notebook is stored executed with its tables and figures rendered inline.
 
-> **Status:** version 0.1.0. All 16 chapters are written, each with executed sample solutions.
+> **Status:** version 0.2.0 (Volume I: Foundations). All 16 chapters are written, each with executed sample solutions.
 
 ---
 
@@ -49,7 +51,7 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 
 <br>
 
-| Check | Model (`engsim`) | Reference | Agreement |
+| Check | Model (`molecular_simulations_1_foundations`) | Reference | Agreement |
 | :--- | :--- | :--- | :--- |
 | Ch 1 · LJTS pair force vs $-\nabla U$ | `lj_forces_all_pairs` | Central finite difference $-\Delta U/(2\epsilon)$ | $< 10^{-7}$ |
 | Ch 1 · Newton's Third Law net force | $\lVert\sum_i \mathbf{f}_i\rVert_2$ on 108-atom FCC | Exact zero momentum conservation | $< 10^{-12}$ |
@@ -91,8 +93,8 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 ## Installation
 
 ```bash
-git clone https://github.com/ktwyw/engsim.git
-cd engsim
+git clone https://github.com/ktwyw/molecular-simulations-1-foundations.git
+cd molecular-simulations-1-foundations
 pip install -e ".[book]"
 jupyter lab
 ```
@@ -101,19 +103,19 @@ jupyter lab
 
 ```python
 import numpy as np
-import engsim as es
+import molecular_simulations_1_foundations as ms
 
 rng = np.random.default_rng(2026)
-pos, L = es.make_fcc_lattice(n_cells=3, rho=0.80)          # 108-atom FCC crystal
-vel = es.init_velocities(len(pos), T_target=1.2, rng=rng)  # Maxwell-Boltzmann velocities
-f_fn = lambda p, box: es.lj_forces_all_pairs(p, box, rc=2.5, shifted=True)
+pos, L = ms.make_fcc_lattice(n_cells=3, rho=0.80)          # 108-atom FCC crystal
+vel = ms.init_velocities(len(pos), T_target=1.2, rng=rng)  # Maxwell-Boltzmann velocities
+f_fn = lambda p, box: ms.lj_forces_all_pairs(p, box, rc=2.5, shifted=True)
 forces, u_pot, virial = f_fn(pos, L)
 
 for _ in range(100):
-    pos, vel, forces, u_pot, virial, _ = es.velocity_verlet_step(pos, vel, forces, 0.005, L, f_fn)
-    vel = es.bussi_csvr_thermostat(vel, T_target=1.2, dt=0.005, tau_T=0.05, rng=rng)
+    pos, vel, forces, u_pot, virial, _ = ms.velocity_verlet_step(pos, vel, forces, 0.005, L, f_fn)
+    vel = ms.bussi_csvr_thermostat(vel, T_target=1.2, dt=0.005, tau_T=0.05, rng=rng)
 
-ke, T_inst = es.kinetic_energy_and_temp(vel)
+ke, T_inst = ms.kinetic_energy_and_temp(vel)
 P_inst = 0.80 * T_inst + virial / (3.0 * L**3)
 print(f"T* = {T_inst:.3f}, P* = {P_inst:.3f}, U/N = {u_pot/len(pos):.3f}")
 ```
@@ -162,22 +164,22 @@ Sample solutions: [Chapter 1](solutions/part1_nve_md/01_solutions.ipynb) · [2](
 
 ---
 
-## The `engsim` package
+## The `molecular_simulations_1_foundations` package
 
 | Module | Purpose |
 | :--- | :--- |
-| `engsim.units` | Reduced LJ units $\leftrightarrow$ SI conversions (`LJUnitSystem`, `ARGON`, `METHANE`, `KRYPTON`) |
-| `engsim.lattices` | 3D crystal builders (`make_fcc_lattice`, `make_sc_lattice`) and zero-COM Maxwell–Boltzmann `init_velocities` |
-| `engsim.potentials` | `wrap_positions`, `minimum_image`, `lj_forces_all_pairs` (with optional $3\times 3$ stress tensor), `lj_single_particle_energy`, and `lj_tail_corrections` |
-| `engsim.neighbors` | $O(N)$ 3D linked-cell list (`build_cell_list`, `lj_forces_cell_list`) and displacement-triggered `VerletNeighborList` |
-| `engsim.integrators` | `velocity_verlet_step`, `berendsen_thermostat`, `bussi_csvr_thermostat`, `andersen_thermostat`, `baoab_langevin_step`, `nose_hoover_1d_step`, `nose_hoover_chain2_1d_step`, and `berendsen_barostat_scale` |
-| `engsim.analysis` | `compute_rdf`, `compute_msd`, Wiener–Khinchin `autocorrelation_fft`, `green_kubo_integral`, and `flyvbjerg_petersen_block_errors` |
-| `engsim.montecarlo` | `run_nvt_mc`, `widom_excess_chemical_potential`, `ising_2d_energy_mag`, `ising_2d_metropolis_sweep`, and `ising_2d_wolff_step` |
-| `engsim.polymers` | `fene_bond_forces`, `radius_of_gyration_sq`, `sample_freely_jointed_chains`, and `cabs_slit_partition_coefficient` |
-| `engsim.plotting` | Shared publication Matplotlib style (`use_style`) and `panel_label` |
-| `engsim.reference` | Exact analytical benchmarks (`ONSAGER_TC_2D_ISING`, `second_virial_lj_numerical`, `canonical_ke_variance_exact`, `langevin_vacf_exact`, `casassa_slit_partition_exact`, `yeh_hummer_correction`) |
+| `molecular_simulations_1_foundations.units` | Reduced LJ units $\leftrightarrow$ SI conversions (`LJUnitSystem`, `ARGON`, `METHANE`, `KRYPTON`) |
+| `molecular_simulations_1_foundations.lattices` | 3D crystal builders (`make_fcc_lattice`, `make_sc_lattice`) and zero-COM Maxwell–Boltzmann `init_velocities` |
+| `molecular_simulations_1_foundations.potentials` | `wrap_positions`, `minimum_image`, `lj_forces_all_pairs` (with optional $3\times 3$ stress tensor), `lj_single_particle_energy`, and `lj_tail_corrections` |
+| `molecular_simulations_1_foundations.neighbors` | $O(N)$ 3D linked-cell list (`build_cell_list`, `lj_forces_cell_list`) and displacement-triggered `VerletNeighborList` |
+| `molecular_simulations_1_foundations.integrators` | `velocity_verlet_step`, `berendsen_thermostat`, `bussi_csvr_thermostat`, `andersen_thermostat`, `baoab_langevin_step`, `nose_hoover_1d_step`, `nose_hoover_chain2_1d_step`, and `berendsen_barostat_scale` |
+| `molecular_simulations_1_foundations.analysis` | `compute_rdf`, `compute_msd`, Wiener–Khinchin `autocorrelation_fft`, `green_kubo_integral`, and `flyvbjerg_petersen_block_errors` |
+| `molecular_simulations_1_foundations.montecarlo` | `run_nvt_mc`, `widom_excess_chemical_potential`, `ising_2d_energy_mag`, `ising_2d_metropolis_sweep`, and `ising_2d_wolff_step` |
+| `molecular_simulations_1_foundations.polymers` | `fene_bond_forces`, `radius_of_gyration_sq`, `sample_freely_jointed_chains`, and `cabs_slit_partition_coefficient` |
+| `molecular_simulations_1_foundations.plotting` | Shared publication Matplotlib style (`use_style`) and `panel_label` |
+| `molecular_simulations_1_foundations.reference` | Exact analytical benchmarks (`ONSAGER_TC_2D_ISING`, `second_virial_lj_numerical`, `canonical_ke_variance_exact`, `langevin_vacf_exact`, `casassa_slit_partition_exact`, `yeh_hummer_correction`) |
 
-Run the test suite with `pytest -q` (unit, physical-validation, reference, regression, and 32-notebook integrity checks) and static analysis with `python -m pyflakes engsim tests scripts`.
+Run the test suite with `pytest -q` (unit, physical-validation, reference, regression, and 32-notebook integrity checks) and static analysis with `python -m pyflakes molecular_simulations_1_foundations tests scripts`.
 
 ---
 
@@ -185,42 +187,43 @@ Run the test suite with `pytest -q` (unit, physical-validation, reference, regre
 
 - [`ljts-thermostats`](https://github.com/ktwyw/ljts-thermostats) — Replicated, finite-size- and timestep-controlled thermostat benchmark of the Lennard-Jones liquid in LAMMPS.
 - [`polyphys`](https://github.com/ktwyw/polyphys) & [`cabs-partitioning`](https://github.com/ktwyw/cabs-partitioning) — Elementary polymer physics and equilibrium pore partitioning by the CABS method.
+- [`computational-materials-science`](https://github.com/ktwyw/computational-materials-science) — Crystal lattices, X-ray diffraction, cubic elasticity, solution thermodynamics, phase-field models, and kinetics.
 - [`computational-materials-software`](https://github.com/ktwyw/computational-materials-software) — Curated directory of electronic structure, MD, MC, and continuum simulation software.
-- [`engthermo`](https://github.com/ktwyw/engthermo), [`engstoch`](https://github.com/ktwyw/engstoch), [`engtransport`](https://github.com/ktwyw/engtransport), [`engprocess`](https://github.com/ktwyw/engprocess), and [`onsager-variational-methods`](https://github.com/ktwyw/onsager-variational-methods).
+- [`engml-1-foundations`](https://github.com/ktwyw/engml-1-foundations), [`engml-2-applied`](https://github.com/ktwyw/engml-2-applied), and [`engml-3-frontier`](https://github.com/ktwyw/engml-3-frontier) — Machine learning and physics-informed modelling for chemical and materials engineers, in three volumes.
+- [`engthermo`](https://github.com/ktwyw/engthermo), [`engstoch`](https://github.com/ktwyw/engstoch), [`engtransport`](https://github.com/ktwyw/engtransport), [`engprocess`](https://github.com/ktwyw/engprocess), [`op-computational-rheology`](https://github.com/ktwyw/op-computational-rheology), and [`onsager-variational-methods`](https://github.com/ktwyw/onsager-variational-methods).
 
-## Roadmap
+## Series & roadmap
 
-- Stochastic cell-rescaling (C-rescale) and Martyna–Tobias–Klein (MTK) barostats sampling exact $NPT$ volume fluctuations alongside Berendsen coupling.
-- Long-range electrostatics (Ewald summation) and rigid-body / SHAKE constraint integration.
-- Enhanced sampling methods (umbrella sampling, WHAM, and Wang–Landau density of states).
-- Direct LAMMPS reference tables bundled for end-to-end liquid-state transport cross-checks.
+This repository is **Volume I: Foundations** of a planned three-volume *Molecular Simulations in Python* series:
+
+- **Volume I — Foundations (`molecular-simulations-1-foundations`, this book):** Pair potentials, symplectic $NVE$ integrators, $O(N)$ neighbor lists, canonical/isobaric thermostats and barostats, Metropolis/Wolff/$\mu VT$ Monte Carlo, Widom free energy, Green–Kubo/RNEMD transport, polymer confinement, and LAMMPS validation.
+  - *Planned Volume I additions:* Stochastic cell-rescaling (C-rescale) and Martyna–Tobias–Klein (MTK) barostats sampling exact $NPT$ volume fluctuations alongside Berendsen coupling, plus bundled LAMMPS reference tables for end-to-end transport cross-checks.
+- **Volume II — Applied (`molecular-simulations-2-applied`, planned):** Multi-component and molecular fluids, rigid-body / SHAKE / RATTLE constraint dynamics, long-range electrostatics (Ewald / PPPM), all-atom and coarse-grained force fields, vapor–liquid interfacial tension, and production workflows with LAMMPS.
+- **Volume III — Advanced (`molecular-simulations-3-advanced`, planned):** Rare-event and enhanced sampling (umbrella sampling, WHAM/MBAR, metadynamics, Wang–Landau density of states, transition path sampling), nonequilibrium work theorems, and machine-learned interatomic potentials.
 
 Corrections and suggestions are welcome through the
-[issue tracker](https://github.com/ktwyw/engsim/issues).
+[issue tracker](https://github.com/ktwyw/molecular-simulations-1-foundations/issues).
 
 ## Author
 
-**Yanwei Wang**, Department of Chemical and Materials Engineering, School of Engineering, Nazarbayev
-University, Astana, Kazakhstan · yanwei.wang@nu.edu.kz ·
-[GitHub @ktwyw](https://github.com/ktwyw) ·
-[ORCID 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)
+**Yanwei Wang**, School of Engineering, Nazarbayev University, Astana, Kazakhstan · [wangyanwei@gmail.com](mailto:wangyanwei@gmail.com) · [NU Researcher Profile](https://research.nu.edu.kz/en/persons/yanwei-wang/) · ORCID [0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)
 
 ## Citing
 
-To cite this book or the `engsim` package, use the **Cite this repository** button on this page
+To cite this book or the `molecular_simulations_1_foundations` package, use the **Cite this repository** button on this page
 (from [`CITATION.cff`](CITATION.cff)), or:
 
 ```bibtex
-@software{Wang2026engsim,
+@software{Wang2026molsim1,
   author  = {Wang, Yanwei},
-  title   = {engsim: {Molecular} dynamics and {Monte} {Carlo} simulation from scratch in {Python}},
-  version = {0.1.0},
+  title   = {Molecular simulations in {Python}. {Volume} {I}: {Foundations}},
+  version = {0.2.0},
   year    = {2026},
-  url     = {https://github.com/ktwyw/engsim}
+  url     = {https://github.com/ktwyw/molecular-simulations-1-foundations}
 }
 ```
 
 ## License
 
-- Code (`engsim/`, `tests/`, `scripts/` and the code cells of the notebooks): [MIT](LICENSE).
+- Code (`molecular_simulations_1_foundations/`, `tests/`, `scripts/` and the code cells of the notebooks): [MIT](LICENSE).
 - Text, figures and notebook outputs: [CC BY 4.0](DATA_LICENSE.md).

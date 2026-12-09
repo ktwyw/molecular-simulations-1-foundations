@@ -3,12 +3,15 @@ name: tests
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 jobs:
   test:
+    name: Unit tests, notebooks & pyflakes (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.12", "3.13"]
     steps:
@@ -17,8 +20,40 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install package and test dependencies
-        run: pip install -e ".[test]"
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
       - name: Run test suite
         run: pytest -q
       - name: Static analysis (pyflakes)
-        run: python -m pyflakes engsim tests scripts
+        run: python -m pyflakes molecular_simulations_1_foundations tests scripts
+
+  minimal-wheel:
+    name: Minimal NumPy-only wheel (no matplotlib/scipy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m build --wheel
+      - name: Install wheel with NumPy alone and verify core simulation engine
+        run: |
+          pip install dist/*.whl
+          python -c '
+          import importlib.util, sys, numpy as np
+          assert importlib.util.find_spec("matplotlib") is None, "matplotlib must not be installed"
+          assert importlib.util.find_spec("scipy") is None, "scipy must not be installed"
+          import molecular_simulations_1_foundations as ms
+          assert "matplotlib" not in sys.modules
+          rng = np.random.default_rng(7)
+          pos, L = ms.make_fcc_lattice(2, rho=0.8)
+          vel = ms.init_velocities(len(pos), 1.2, rng=rng)
+          f_fn = lambda p, box: ms.lj_forces_all_pairs(p, box, rc=2.0, shifted=True)
+          f, u, w = f_fn(pos, L)
+          pos, vel, f, u, w, _ = ms.velocity_verlet_step(pos, vel, f, 0.005, L, f_fn)
+          vel = ms.bussi_csvr_thermostat(vel, 1.2, 0.005, 0.05, rng=rng)
+          assert np.isfinite(u) and ms.ARGON.t_to_ps(1.0) > 2.0
+          print("Minimal NumPy-only wheel verified:", ms.__version__)
+          '

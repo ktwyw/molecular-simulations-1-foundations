@@ -1,4 +1,4 @@
-"""Exact analytical statistical-mechanics solutions and published simulation benchmarks for engsim."""
+"""Exact analytical statistical-mechanics solutions and published simulation benchmarks for molecular_simulations_1_foundations."""
 
 from __future__ import annotations
 

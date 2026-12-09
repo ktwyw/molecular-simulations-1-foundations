@@ -1,4 +1,4 @@
-"""Regression tests for audited physics, numerical, and input-validation fixes in engsim."""
+"""Regression tests for audited physics, numerical, and input-validation fixes in molecular_simulations_1_foundations."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import warnings
 import numpy as np
 import pytest
 
-import engsim as es
-from engsim import reference as ref
+import molecular_simulations_1_foundations as es
+from molecular_simulations_1_foundations import reference as ref
 
 
 def test_ising_odd_lattice_preserves_detailed_balance() -> None:

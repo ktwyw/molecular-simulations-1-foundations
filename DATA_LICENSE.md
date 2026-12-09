@@ -17,5 +17,5 @@ Under the following terms:
   provide a link to the licence (https://creativecommons.org/licenses/by/4.0/),
   and indicate if changes were made.
 
-All Python source code (`engsim/**`, `scripts/**`, `tests/**`, and code
+All Python source code (`molecular_simulations_1_foundations/**`, `scripts/**`, `tests/**`, and code
 cells within the notebooks) is licensed under the [MIT Licence](LICENSE).

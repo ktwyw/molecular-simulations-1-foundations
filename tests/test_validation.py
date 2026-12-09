@@ -1,11 +1,11 @@
-"""Physical conservation laws, statistical identities, and scaling validations for engsim."""
+"""Physical conservation laws, statistical identities, and scaling validations for molecular_simulations_1_foundations."""
 
 from __future__ import annotations
 
 import unittest
 import numpy as np
 
-import engsim as es
+import molecular_simulations_1_foundations as es
 
 
 class TestPhysicalValidation(unittest.TestCase):

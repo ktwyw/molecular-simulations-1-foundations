@@ -1,11 +1,11 @@
-"""Quantitative reference checks across all 16 chapters of engsim."""
+"""Quantitative reference checks across all 16 chapters of molecular_simulations_1_foundations."""
 
 from __future__ import annotations
 
 import numpy as np
 
-import engsim as es
-from engsim import reference as ref
+import molecular_simulations_1_foundations as es
+from molecular_simulations_1_foundations import reference as ref
 
 RESULTS: list[tuple[str, str, str, float, float, float, float]] = []
 
