@@ -190,7 +190,7 @@ Run the test suite with `pytest -q` (unit, physical-validation, reference, regre
 - [`computational-materials-science`](https://github.com/ktwyw/computational-materials-science) — Crystal lattices, X-ray diffraction, cubic elasticity, solution thermodynamics, phase-field models, and kinetics.
 - [`computational-materials-software`](https://github.com/ktwyw/computational-materials-software) — Curated directory of electronic structure, MD, MC, and continuum simulation software.
 - [`engml-1-foundations`](https://github.com/ktwyw/engml-1-foundations), [`engml-2-applied`](https://github.com/ktwyw/engml-2-applied), and [`engml-3-frontier`](https://github.com/ktwyw/engml-3-frontier) — Machine learning and physics-informed modelling for chemical and materials engineers, in three volumes.
-- [`engthermo`](https://github.com/ktwyw/engthermo), [`engstoch`](https://github.com/ktwyw/engstoch), [`engtransport`](https://github.com/ktwyw/engtransport), [`engprocess`](https://github.com/ktwyw/engprocess), [`op-computational-rheology`](https://github.com/ktwyw/op-computational-rheology), and [`onsager-variational-methods`](https://github.com/ktwyw/onsager-variational-methods).
+- [`engthermo`](https://github.com/ktwyw/engthermo), [`engstoch`](https://github.com/ktwyw/engstoch), [`engtransport`](https://github.com/ktwyw/engtransport), [`engprocess`](https://github.com/ktwyw/engprocess), [`computational-rheology-advanced`](https://github.com/ktwyw/computational-rheology-advanced), and [`onsager-variational-methods`](https://github.com/ktwyw/onsager-variational-methods).
 
 ## Series & roadmap
 
