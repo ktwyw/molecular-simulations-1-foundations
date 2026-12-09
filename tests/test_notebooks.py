@@ -86,10 +86,20 @@ def test_markdown_hygiene_and_legacy_name_decoupling() -> None:
     for md_path in [ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "DATA_LICENSE.md"] + sorted((ROOT / "docs").glob("*.md")):
         md_items.append((md_path.name, md_path.read_text(encoding="utf-8")))
 
+    math_re = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
     for loc, text in md_items:
         assert "\\operatorname" not in text, f"{loc} uses \\operatorname"
         no_code = re.sub(r"```.*?```", "", text, flags=re.S)
         no_inline = re.sub(r"`[^`]*`", "", no_code)
+        for m in math_re.finditer(no_inline):
+            body = m.group(1) if m.group(1) is not None else m.group(2)
+            assert "%" not in body, f"{loc} contains '%' inside math (MathJax comment risk): {m.group(0)}"
+            assert "\\tag{" not in body, f"{loc} contains manual \\tag{{}} (duplicates MyST numbering): {m.group(0)}"
+            if m.group(2) is not None and m.start() > 0:
+                prev_ch = no_inline[m.start() - 1]
+                assert prev_ch not in "/>", (
+                    f"{loc} has opening '$' preceded by {prev_ch!r} (breaks GitHub math parser): {m.group(0)}"
+                )
         no_math = re.sub(r"\$\$.*?\$\$|\$[^$\n]+\$", "", no_inline, flags=re.S)
         no_img = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", no_math)
         for ln, line in enumerate(no_img.splitlines(), 1):

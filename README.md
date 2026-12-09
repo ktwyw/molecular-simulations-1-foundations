@@ -27,7 +27,7 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 
 > **Start in 60 seconds:** open [Chapter 1 — Pair potentials, reduced units, and periodic boundary conditions](notebooks/part1_nve_md/01_potentials_and_pbc.ipynb) or [Chapter 5 — Berendsen vs Bussi–Donadio–Parrinello (CSVR) thermostats](notebooks/part2_ensembles/05_berendsen_and_bussi_csvr.ipynb) directly on GitHub; every notebook is stored executed with its tables and figures rendered inline.
 
-> **Status:** version 0.2.1 (Volume I: Foundations). All 16 chapters are written, each with executed sample solutions.
+> **Status:** version 0.2.2 (Volume I: Foundations). All 16 chapters are written, each with executed sample solutions.
 
 ---
 
@@ -59,18 +59,18 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 | Ch 2 · Exact time-reversibility (50 steps) | `velocity_verlet_step` with $\mathbf{v}\to-\mathbf{v}$ | Initial coordinates $\mathbf{r}(0)$ | $< 10^{-10}$ |
 | Ch 3 · $O(N)$ Linked-Cell vs $O(N^2)$ forces | `lj_forces_cell_list` ($N = 256$) | Exact `lj_forces_all_pairs` | $< 10^{-12}$ |
 | Ch 3 · Verlet neighbor-list force parity | `VerletNeighborList.forces` ($r_s = 0.35$) | Exact `lj_forces_all_pairs` | $< 10^{-12}$ |
-| Ch 4 · Equipartition & ideal-gas virial | `kinetic_energy_and_temp` & Clausius virial | $P = \rho T$ as $\rho \to 0$ | $< 5\%$ |
+| Ch 4 · Equipartition & ideal-gas virial | `kinetic_energy_and_temp` & Clausius virial | $P = \rho T$ as $\rho \to 0$ | < 5% |
 | Ch 5 · Canonical $NVT$ kinetic variance | `bussi_csvr_thermostat` vs `berendsen_thermostat` | Exact $\mathrm{Var}(K) = \frac{3N-3}{2}T^2$ | exact vs collapsed |
-| Ch 6 · BAOAB Langevin harmonic variance | `baoab_langevin_step` at large $\Delta t = 0.25$ | Exact $\langle x^2 \rangle = k_B T / k = 1.0$ | $< 8\%$ |
+| Ch 6 · BAOAB Langevin harmonic variance | `baoab_langevin_step` at large $\Delta t = 0.25$ | Exact $\langle x^2 \rangle = k_B T / k = 1.0$ | < 8% |
 | Ch 7 · Nosé–Hoover Chain-2 ergodicity | `nose_hoover_chain2_1d_step` on 1D HO | Exact Gaussian $\langle x^2 \rangle = 1, \langle x^4 \rangle = 3$ | restored |
-| Ch 8 · Ideal-gas $NPT$ barostat EOS & variance | `berendsen_barostat_scale` + CSVR | Exact $\langle \rho \rangle = P_0 / T_0 = 0.25$ & suppressed $\mathrm{Var}(V)$ | $< 10\%$ |
+| Ch 8 · Ideal-gas $NPT$ barostat EOS & variance | `berendsen_barostat_scale` + CSVR | Exact $\langle \rho \rangle = P_0 / T_0 = 0.25$ & suppressed $\mathrm{Var}(V)$ | < 10% |
 | Ch 9 · $O(N)$ MC $\Delta U$ vs full $O(N^2)$ | `lj_single_particle_energy` | Exact $U_{\text{after}} - U_{\text{before}}$ | $< 10^{-11}$ |
-| Ch 10 · Ideal-gas Grand Canonical MC | $\mu VT$ insertion/deletion Markov chain | Exact Poisson $\mathrm{Var}(N) = \langle N \rangle = zV$ | $< 6\%$ |
+| Ch 10 · Ideal-gas Grand Canonical MC | $\mu VT$ insertion/deletion Markov chain | Exact Poisson $\mathrm{Var}(N) = \langle N \rangle = zV$ | < 6% |
 | Ch 11 · 2D Ising phase transition | `ising_2d_wolff_step` & `ising_2d_metropolis_sweep` | Onsager $T_c = 2/\ln(1+\sqrt{2}) = 2.269185$ | exact $E_{\text{gs}}=-2J$ |
 | Ch 12 · Widom insertion + $2 u_{\text{tail}}$ virial limit | `widom_excess_chemical_potential` + `lj_tail_corrections` | $\beta\mu_{\text{ex}} \to 2 B_2(T)\rho$ & exact Boyle $T_B^* = 3.4179$ | verified |
-| Ch 13 · Einstein MSD vs Green–Kubo VACF | `compute_msd` & `autocorrelation_fft` | Exact Langevin $C_v(t) = 3Te^{-\gamma t}, D = T/\gamma$ | $< 12\%$ |
+| Ch 13 · Einstein MSD vs Green–Kubo VACF | `compute_msd` & `autocorrelation_fft` | Exact Langevin $C_v(t) = 3Te^{-\gamma t}, D = T/\gamma$ | < 12% |
 | Ch 14 · Equilibrated GK viscosity, stress symmetry & RNEMD | `lj_forces_all_pairs(..., return_stress=True)` | $S_{xy} = S_{yx}$, liquid $\eta^* \approx 1.4$, exact momentum/KE swap | $< 10^{-12}$ |
-| Ch 15 · Polymer chains & CABS partitioning | `sample_freely_jointed_chains` & `cabs_slit_partition_coefficient` | Exact $\langle R_e^2 \rangle = Nb^2$ & Casassa (1967) series | $< 5\%$ |
+| Ch 15 · Polymer chains & CABS partitioning | `sample_freely_jointed_chains` & `cabs_slit_partition_coefficient` | Exact $\langle R_e^2 \rangle = Nb^2$ & Casassa (1967) series | < 5% |
 | Ch 16 · Yeh–Hummer $1/L$ scaling algebra & LAMMPS deck | `yeh_hummer_correction` + `generate_lammps_ljts_deck` | Exact $1/L$ intercept $D_\infty$ & `pair_modify shift yes` | $< 10^{-12}$ |
 
 ---
@@ -80,9 +80,9 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 | | |
 | :---: | :---: |
 | <img src="docs/images/gallery_ch01.png" width="400" alt="Chapter 1"><br>Lennard-Jones vs shifted LJTS pair potential and WCA force zero ([Chapter 1](notebooks/part1_nve_md/01_potentials_and_pbc.ipynb)) | <img src="docs/images/gallery_ch02.png" width="400" alt="Chapter 2"><br>Symplectic Velocity Verlet vs Euler drift and $O(\Delta t^2)$ scaling ([Chapter 2](notebooks/part1_nve_md/02_velocity_verlet_integrators.ipynb)) |
-| <img src="docs/images/gallery_ch03.png" width="400" alt="Chapter 3"><br>$O(N)$ Linked-Cell complexity scaling and skin-triggered Verlet rebuilds ([Chapter 3](notebooks/part1_nve_md/03_cell_and_verlet_lists.ipynb)) | <img src="docs/images/gallery_ch04.png" width="400" alt="Chapter 4"><br>Liquid LJTS radial distribution function $g(r)$ and Flyvbjerg–Petersen block errors ([Chapter 4](notebooks/part1_nve_md/04_nve_rdf_and_virial_pressure.ipynb)) |
+| <img src="docs/images/gallery_ch03.png" width="400" alt="Chapter 3"><br> $O(N)$ Linked-Cell complexity scaling and skin-triggered Verlet rebuilds ([Chapter 3](notebooks/part1_nve_md/03_cell_and_verlet_lists.ipynb)) | <img src="docs/images/gallery_ch04.png" width="400" alt="Chapter 4"><br>Liquid LJTS radial distribution function $g(r)$ and Flyvbjerg–Petersen block errors ([Chapter 4](notebooks/part1_nve_md/04_nve_rdf_and_virial_pressure.ipynb)) |
 | <img src="docs/images/gallery_ch05.png" width="400" alt="Chapter 5"><br>Bussi CSVR canonical kinetic fluctuations vs Berendsen variance collapse ([Chapter 5](notebooks/part2_ensembles/05_berendsen_and_bussi_csvr.ipynb)) | <img src="docs/images/gallery_ch06.png" width="400" alt="Chapter 6"><br>BAOAB exact harmonic variance at large $\Delta t$ and Andersen speed distribution ([Chapter 6](notebooks/part2_ensembles/06_andersen_and_langevin_baoab.ipynb)) |
-| <img src="docs/images/gallery_ch07.png" width="400" alt="Chapter 7"><br>Single Nosé–Hoover non-ergodicity vs 2-chain NHC Gaussian recovery ([Chapter 7](notebooks/part2_ensembles/07_nose_hoover_and_chains.ipynb)) | <img src="docs/images/gallery_ch08.png" width="400" alt="Chapter 8"><br>$NPT$ liquid density equilibration and virial pressure relaxation ([Chapter 8](notebooks/part2_ensembles/08_npt_barostats.ipynb)) |
+| <img src="docs/images/gallery_ch07.png" width="400" alt="Chapter 7"><br>Single Nosé–Hoover non-ergodicity vs 2-chain NHC Gaussian recovery ([Chapter 7](notebooks/part2_ensembles/07_nose_hoover_and_chains.ipynb)) | <img src="docs/images/gallery_ch08.png" width="400" alt="Chapter 8"><br> $NPT$ liquid density equilibration and virial pressure relaxation ([Chapter 8](notebooks/part2_ensembles/08_npt_barostats.ipynb)) |
 | <img src="docs/images/gallery_ch09.png" width="400" alt="Chapter 9"><br>Metropolis $NVT$-MC energy equilibration and $g(r)$ equivalence with $NVT$-MD ([Chapter 9](notebooks/part3_monte_carlo/09_metropolis_nvt_mc.ipynb)) | <img src="docs/images/gallery_ch10.png" width="400" alt="Chapter 10"><br>Grand Canonical ($\mu VT$) particle fluctuations matching the exact Poisson limit ([Chapter 10](notebooks/part3_monte_carlo/10_npt_and_grand_canonical_mc.ipynb)) |
 | <img src="docs/images/gallery_ch11.png" width="400" alt="Chapter 11"><br>2D Ising ferromagnetic transition across Onsager's $T_c$ via Wolff clusters ([Chapter 11](notebooks/part3_monte_carlo/11_ising_metropolis_vs_wolff.ipynb)) | <img src="docs/images/gallery_ch12.png" width="400" alt="Chapter 12"><br>Widom test-particle insertion vs $2B_2(T)\rho$ and LJ Boyle temperature ([Chapter 12](notebooks/part3_monte_carlo/12_widom_and_free_energy.ipynb)) |
 | <img src="docs/images/gallery_ch13.png" width="400" alt="Chapter 13"><br>FFT velocity autocorrelation decay and ballistic-to-diffusive Einstein MSD ([Chapter 13](notebooks/part4_transport_lammps/13_diffusion_msd_and_green_kubo.ipynb)) | <img src="docs/images/gallery_ch14.png" width="400" alt="Chapter 14"><br>Off-diagonal stress ACF and Green–Kubo running shear viscosity integral ([Chapter 14](notebooks/part4_transport_lammps/14_viscosity_gk_and_rnemd.ipynb)) |
@@ -196,7 +196,7 @@ Run the test suite with `pytest -q` (unit, physical-validation, reference, regre
 
 This repository is **Volume I: Foundations** of a planned three-volume *Molecular Simulations in Python* series:
 
-- **Volume I — Foundations (`molecular-simulations-1-foundations`, this book):** Pair potentials, symplectic $NVE$ integrators, $O(N)$ neighbor lists, canonical/isobaric thermostats and barostats, Metropolis/Wolff/$\mu VT$ Monte Carlo, Widom free energy, Green–Kubo/RNEMD transport, polymer confinement, and LAMMPS validation.
+- **Volume I — Foundations (`molecular-simulations-1-foundations`, this book):** Pair potentials, symplectic $NVE$ integrators, $O(N)$ neighbor lists, canonical/isobaric thermostats and barostats, Metropolis, Wolff, and $\mu VT$ Monte Carlo, Widom free energy, Green–Kubo/RNEMD transport, polymer confinement, and LAMMPS validation.
   - *Planned Volume I additions:* Stochastic cell-rescaling (C-rescale) and Martyna–Tobias–Klein (MTK) barostats sampling exact $NPT$ volume fluctuations alongside Berendsen coupling, plus bundled LAMMPS reference tables for end-to-end transport cross-checks.
 - **Volume II — Applied (`molecular-simulations-2-applied`, planned):** Multi-component and molecular fluids, rigid-body / SHAKE / RATTLE constraint dynamics, long-range electrostatics (Ewald / PPPM), all-atom and coarse-grained force fields, vapor–liquid interfacial tension, and production workflows with LAMMPS.
 - **Volume III — Advanced (`molecular-simulations-3-advanced`, planned):** Rare-event and enhanced sampling (umbrella sampling, WHAM/MBAR, metadynamics, Wang–Landau density of states, transition path sampling), nonequilibrium work theorems, and machine-learned interatomic potentials.
@@ -217,7 +217,7 @@ To cite this book or the `molecular_simulations_1_foundations` package, use the 
 @software{Wang2026molsim1,
   author  = {Wang, Yanwei},
   title   = {Molecular simulations in {Python}. {Volume} {I}: {Foundations}},
-  version = {0.2.1},
+  version = {0.2.2},
   year    = {2026},
   url     = {https://github.com/ktwyw/molecular-simulations-1-foundations}
 }

@@ -2,6 +2,14 @@
 
 All notable changes to `molecular-simulations-1-foundations` are documented in this file.
 
+## [0.2.2] - 2026-12-09
+
+### Fixed
+- Fixed 6 percentage cells in the `README.md` verification table (`< 5%`, `< 8%`, `< 10%`, `< 6%`, `< 12%`, `< 5%`) and 5 inline percentages in notebooks where CommonMark unescaping of `\%` inside `$...$` caused GitHub's MathJax renderer to strip `%` as a LaTeX comment.
+- Fixed unrendered inline math `Metropolis/Wolff/$\mu VT$` on GitHub `README.md` (and `Gamma/$\chi^2$` in Chapter 5) caused by `/` immediately preceding an opening `$` delimiter.
+- Removed redundant manual `\tag{...}` labels from chapter display equations that produced duplicate equation numbers (`(7.1) (1)`) alongside Jupyter Book 2 (`mystmd`) automatic equation numbering.
+- Updated `MIT` and `CC BY 4.0` links in `docs/intro.md` to point to readable GitHub pages instead of raw `_public/` file downloads, and added permanent Markdown math-rendering hygiene guards to `tests/test_notebooks.py`.
+
 ## [0.2.1] - 2026-12-09
 
 ### Fixed

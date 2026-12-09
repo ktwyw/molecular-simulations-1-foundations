@@ -43,7 +43,7 @@ from .potentials import (
 from . import reference
 from .units import ARGON, KB_SI, KRYPTON, LJUnitSystem, METHANE, NA_SI
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 
 def __getattr__(name: str):

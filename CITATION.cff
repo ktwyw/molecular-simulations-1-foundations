@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this book or software, please cite it using the metadata below."
 type: software
 title: "Molecular simulations in Python. Volume I: Foundations"
-version: 0.2.1
+version: 0.2.2
 date-released: "2026-12-09"
 url: "https://ktwyw.github.io/molecular-simulations-1-foundations/"
 repository-code: "https://github.com/ktwyw/molecular-simulations-1-foundations"
