@@ -13,8 +13,11 @@ def build_cell_list(pos: np.ndarray, box_L: float, rc: float) -> tuple[dict[tupl
         raise ValueError("box_L and rc must be positive.")
     if rc > 0.5 * box_L + 1e-12:
         raise ValueError(f"Cutoff rc={rc} exceeds box_L/2={0.5 * box_L:.6g} (MIC violation).")
+    pos_arr = np.asarray(pos, dtype=float)
+    if pos_arr.ndim != 2 or pos_arr.shape[1] != 3:
+        raise ValueError("build_cell_list requires pos of shape (N, 3).")
     n_cells = max(1, int(np.floor(box_L / rc)))
-    wrapped = wrap_positions(pos, box_L)
+    wrapped = wrap_positions(pos_arr, box_L)
     cell_size = box_L / n_cells
     cell_idx = np.floor(wrapped / cell_size).astype(int) % n_cells
     cells: dict[tuple[int, int, int], list[int]] = {}
@@ -67,6 +70,8 @@ def lj_forces_cell_list(
                 ia, ja = p_arr[iu[mask]], p_arr[ju[mask]]
                 dr_a = dr[iu[mask], ju[mask]]
                 r2_a = r2_p[mask]
+                if np.any(r2_a <= 0.0):
+                    raise ValueError("Overlapping particles (r = 0) encountered in lj_forces_cell_list.")
                 inv_r2 = 1.0 / r2_a
                 inv_r6 = inv_r2**3
                 inv_r12 = inv_r6**2
@@ -91,6 +96,8 @@ def lj_forces_cell_list(
                 ia, ja = p_arr[pi_loc], q_arr[qj_loc]
                 dr_a = dr[pi_loc, qj_loc]
                 r2_a = r2[pi_loc, qj_loc]
+                if np.any(r2_a <= 0.0):
+                    raise ValueError("Overlapping particles (r = 0) encountered in lj_forces_cell_list.")
                 inv_r2 = 1.0 / r2_a
                 inv_r6 = inv_r2**3
                 inv_r12 = inv_r6**2
@@ -169,6 +176,8 @@ class VerletNeighborList:
         ja = self.pairs_j[mask]
         dr_a = dr[mask]
         r2_a = r2[mask]
+        if np.any(r2_a <= 0.0):
+            raise ValueError("Overlapping particles (r = 0) encountered in VerletNeighborList.forces.")
         inv_r2 = 1.0 / r2_a
         inv_r6 = inv_r2**3
         inv_r12 = inv_r6**2

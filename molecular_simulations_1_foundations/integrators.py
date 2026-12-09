@@ -9,10 +9,18 @@ from .potentials import wrap_positions
 
 
 def kinetic_energy_and_temp(vel: np.ndarray, remove_com_dof: bool = True) -> tuple[float, float]:
-    """Compute total kinetic energy K and instantaneous kinetic temperature T_inst."""
-    n_atoms, dim = vel.shape
-    ke = 0.5 * float(np.sum(vel * vel))
-    dof = dim * (n_atoms - 1) if (remove_com_dof and n_atoms > 1) else dim * n_atoms
+    """Compute thermal kinetic energy K and instantaneous kinetic temperature T_inst."""
+    vel_arr = np.asarray(vel, dtype=float)
+    if vel_arr.ndim != 2 or vel_arr.shape[0] < 1 or vel_arr.shape[1] < 1:
+        raise ValueError("vel must be a 2D array of shape (N, d) with N >= 1 and d >= 1.")
+    n_atoms, dim = vel_arr.shape
+    if remove_com_dof and n_atoms > 1:
+        dv = vel_arr - np.mean(vel_arr, axis=0, keepdims=True)
+        dof = dim * (n_atoms - 1)
+    else:
+        dv = vel_arr
+        dof = dim * n_atoms
+    ke = 0.5 * float(np.sum(dv * dv))
     T_inst = 2.0 * ke / max(dof, 1)
     return ke, float(T_inst)
 
@@ -36,18 +44,28 @@ def velocity_verlet_step(
     return pos_new, vel_new, forces_new, u_pot, virial, unwrapped_new
 
 
-def berendsen_thermostat(vel: np.ndarray, T_target: float, dt: float, tau_T: float) -> np.ndarray:
+def berendsen_thermostat(
+    vel: np.ndarray,
+    T_target: float,
+    dt: float,
+    tau_T: float,
+    remove_com_dof: bool = True,
+) -> np.ndarray:
     """Berendsen weak-coupling velocity rescaling (deterministic, suppresses canonical variance)."""
     if T_target < 0.0 or dt < 0.0 or tau_T <= 0.0:
         raise ValueError("T_target >= 0, dt >= 0, and tau_T > 0 are required.")
     if dt > tau_T:
         raise ValueError(f"Berendsen thermostat requires dt <= tau_T for non-negative scaling (got dt={dt} > tau_T={tau_T}).")
-    _, T_curr = kinetic_energy_and_temp(vel)
+    vel_arr = np.asarray(vel, dtype=float)
+    _, T_curr = kinetic_energy_and_temp(vel_arr, remove_com_dof=remove_com_dof)
     if T_curr <= 1e-16:
-        return vel
+        return vel_arr.copy()
     scale2 = max(1.0 + (dt / tau_T) * (T_target / T_curr - 1.0), 0.0)
     lam = float(np.sqrt(scale2))
-    return vel * lam
+    if remove_com_dof and vel_arr.shape[0] > 1:
+        v_cm = np.mean(vel_arr, axis=0, keepdims=True)
+        return v_cm + (vel_arr - v_cm) * lam
+    return vel_arr * lam
 
 
 def bussi_csvr_thermostat(
@@ -61,27 +79,37 @@ def bussi_csvr_thermostat(
     """Bussi-Donadio-Parrinello (2007) Canonical Sampling through Velocity Rescaling (CSVR)."""
     if T_target < 0.0 or dt < 0.0 or tau_T <= 0.0:
         raise ValueError("T_target >= 0, dt >= 0, and tau_T > 0 are required.")
-    n_atoms, dim = vel.shape
-    dof = dim * (n_atoms - 1) if (remove_com_dof and n_atoms > 1) else dim * n_atoms
+    vel_arr = np.asarray(vel, dtype=float)
+    if vel_arr.ndim != 2 or vel_arr.shape[0] < 1 or vel_arr.shape[1] < 1:
+        raise ValueError("vel must be a 2D array of shape (N, d) with N >= 1 and d >= 1.")
+    n_atoms, dim = vel_arr.shape
+    if remove_com_dof and n_atoms > 1:
+        v_cm = np.mean(vel_arr, axis=0, keepdims=True)
+        dv = vel_arr - v_cm
+        dof = dim * (n_atoms - 1)
+    else:
+        v_cm = 0.0
+        dv = vel_arr
+        dof = dim * n_atoms
     c = float(np.exp(-dt / tau_T))
     if T_target == 0.0:
-        return vel * float(np.sqrt(c))
-    ke = 0.5 * float(np.sum(vel * vel))
+        return v_cm + dv * float(np.sqrt(c))
+    ke = 0.5 * float(np.sum(dv * dv))
     if ke <= 1e-16:
-        return vel
+        return vel_arr.copy()
     ke_target = 0.5 * dof * T_target
     R1 = float(rng.normal(0.0, 1.0))
     if dof == 1:
         # Bussi-Donadio-Parrinello (2007) Eq. (A8) signed scaling for 1-DOF systems
         alpha = float(np.sqrt(c) + R1 * np.sqrt((1.0 - c) * ke_target / ke))
-        return vel * alpha
+        return v_cm + dv * alpha
     # Sum of squares of (dof - 1) independent standard normals = chi^2(dof - 1) = 2 * Gamma((dof - 1)/2, 1)
     sum_r2 = 2.0 * float(rng.gamma(0.5 * (dof - 1), 1.0))
     ratio = (1.0 - c) * ke_target / (dof * ke)
     a = float(np.sqrt(c) + R1 * np.sqrt(ratio))
     alpha2 = a * a + ratio * sum_r2
     alpha = float(np.sqrt(max(alpha2, 0.0)))
-    return vel * alpha
+    return v_cm + dv * alpha
 
 
 def andersen_thermostat(

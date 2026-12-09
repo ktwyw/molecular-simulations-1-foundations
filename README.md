@@ -27,7 +27,7 @@ Production molecular simulation codes such as LAMMPS are powerful research tools
 
 > **Start in 60 seconds:** open [Chapter 1 — Pair potentials, reduced units, and periodic boundary conditions](notebooks/part1_nve_md/01_potentials_and_pbc.ipynb) or [Chapter 5 — Berendsen vs Bussi–Donadio–Parrinello (CSVR) thermostats](notebooks/part2_ensembles/05_berendsen_and_bussi_csvr.ipynb) directly on GitHub; every notebook is stored executed with its tables and figures rendered inline.
 
-> **Status:** version 0.2.0 (Volume I: Foundations). All 16 chapters are written, each with executed sample solutions.
+> **Status:** version 0.2.1 (Volume I: Foundations). All 16 chapters are written, each with executed sample solutions.
 
 ---
 
@@ -217,7 +217,7 @@ To cite this book or the `molecular_simulations_1_foundations` package, use the 
 @software{Wang2026molsim1,
   author  = {Wang, Yanwei},
   title   = {Molecular simulations in {Python}. {Volume} {I}: {Foundations}},
-  version = {0.2.0},
+  version = {0.2.1},
   year    = {2026},
   url     = {https://github.com/ktwyw/molecular-simulations-1-foundations}
 }

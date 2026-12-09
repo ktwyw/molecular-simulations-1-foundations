@@ -2,6 +2,15 @@
 
 All notable changes to `molecular-simulations-1-foundations` are documented in this file.
 
+## [0.2.1] - 2026-12-09
+
+### Fixed
+- Fixed the `minimal-wheel` CI job in `.github/workflows/tests.yml` (which previously triggered a minimum-image cutoff check with `n_cells=2` at $r_c = 2.0\sigma$) by testing a 108-atom FCC box (`n_cells=3`, $L/2 = 2.565\sigma > r_c$) inside an isolated virtual environment, and lazy-loaded `.plotting` in `molecular_simulations_1_foundations/__init__.py`.
+- Restored Galilean invariance under nonzero center-of-mass drift (`remove_com_dof=True`) in `kinetic_energy_and_temp`, `berendsen_thermostat`, and `bussi_csvr_thermostat` by subtracting $\mathbf{v}_{\mathrm{cm}}$ before evaluating thermal kinetic energy and rescaling peculiar velocities.
+- Added explicit zero-distance particle-overlap (`r == 0`) `ValueError` guards in `lj_forces_cell_list` and `VerletNeighborList.forces` matching `lj_forces_all_pairs`, and input-validation guards in `build_cell_list`, `compute_rdf` (`r_max > 0`), and `flyvbjerg_petersen_block_errors` (1D series).
+- Replaced raw Boltzmann summation in `widom_excess_chemical_potential` with an exact log-sum-exp estimator to prevent floating-point overflow at low temperature and clamping bias at high density.
+- Updated `panel_label` in `plotting.py` to prefix titled subplot headings rather than drawing inside the upper-left data region where curves pass, fixed a residual `es.ARGON` code-span alias in Chapter 16 and Solution 16 Markdown, and standardized `μVT-MC` notation in Chapters 9–10.
+
 ## [0.2.0] - 2026-12-09
 
 ### Changed

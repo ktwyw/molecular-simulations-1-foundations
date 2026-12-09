@@ -112,3 +112,11 @@ def test_markdown_hygiene_and_legacy_name_decoupling() -> None:
         ):
             content = path.read_text(encoding="utf-8", errors="ignore")
             assert legacy not in content.lower(), f"Legacy identifier found in {path.relative_to(ROOT)}"
+
+    for nb_path in ALL_NBS:
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        for idx, cell in enumerate(nb.get("cells", [])):
+            src = "".join(cell.get("source", []))
+            assert not re.search(r"\bes\.", src), (
+                f"{nb_path.relative_to(ROOT)} cell {idx} still contains stale 'es.' alias"
+            )

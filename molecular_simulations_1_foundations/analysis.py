@@ -22,6 +22,8 @@ def compute_rdf(
     if traj.ndim != 3 or traj.shape[2] != 3 or traj.shape[1] < 2:
         raise ValueError("trajectory must have shape (n_frames, N, 3) or (N, 3) with N >= 2.")
     n_frames, n_atoms, _ = traj.shape
+    if r_max is not None and float(r_max) <= 0.0:
+        raise ValueError("r_max must be positive when specified.")
     rmax = 0.5 * box_L if r_max is None else min(float(r_max), 0.5 * box_L)
     edges = np.linspace(0.0, rmax, n_bins + 1)
     hist = np.zeros(n_bins, dtype=float)
@@ -93,6 +95,8 @@ def green_kubo_integral(acf: np.ndarray, dt: float) -> np.ndarray:
 def flyvbjerg_petersen_block_errors(series: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Flyvbjerg-Petersen (1989) blocking transformation returning (block_sizes, std_errors)."""
     x = np.asarray(series, dtype=float).copy()
+    if x.ndim != 1:
+        raise ValueError("series must be a 1D scalar time series.")
     sizes = []
     errors = []
     block_size = 1

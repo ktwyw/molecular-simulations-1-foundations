@@ -69,7 +69,7 @@ def main() -> None:
         scat.set_offsets(p[:, :2])
         scat.set_array(p[:, 2])
         line_g.set_data(r_cur, np.minimum(g_cur, 5.2))
-        title1.set_text(rf"LJTS Crystal Melting ($t^* = {times[idx]:.2f}$, $T^* = {temps[idx]:.2f}$)")
+        title1.set_text(rf"(a) LJTS Crystal Melting ($t^* = {times[idx]:.2f}$, $T^* = {temps[idx]:.2f}$)")
         return scat, line_g, title1
 
     out_path = ROOT / "docs" / "images" / "md_rdf_diffusion.gif"

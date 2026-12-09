@@ -27,7 +27,6 @@ from .montecarlo import (
     widom_excess_chemical_potential,
 )
 from .neighbors import VerletNeighborList, build_cell_list, lj_forces_cell_list
-from .plotting import panel_label, use_style
 from .polymers import (
     cabs_slit_partition_coefficient,
     fene_bond_forces,
@@ -44,7 +43,17 @@ from .potentials import (
 from . import reference
 from .units import ARGON, KB_SI, KRYPTON, LJUnitSystem, METHANE, NA_SI
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
+
+
+def __getattr__(name: str):
+    if name in ("panel_label", "use_style"):
+        from . import plotting
+        return getattr(plotting, name)
+    if name == "plotting":
+        from . import plotting
+        return plotting
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     "ARGON",

@@ -38,22 +38,29 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip build
       - run: python -m build --wheel
-      - name: Install wheel with NumPy alone and verify core simulation engine
+      - name: Install wheel with NumPy alone in an isolated venv and verify core engine
         run: |
-          pip install dist/*.whl
-          python -c '
+          python -m venv /tmp/min_env
+          /tmp/min_env/bin/python -m pip install --upgrade pip
+          /tmp/min_env/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/min_env/bin/python -c '
           import importlib.util, sys, numpy as np
           assert importlib.util.find_spec("matplotlib") is None, "matplotlib must not be installed"
           assert importlib.util.find_spec("scipy") is None, "scipy must not be installed"
           import molecular_simulations_1_foundations as ms
           assert "matplotlib" not in sys.modules
+          assert "molecular_simulations_1_foundations.plotting" not in sys.modules
           rng = np.random.default_rng(7)
-          pos, L = ms.make_fcc_lattice(2, rho=0.8)
+          pos, L = ms.make_fcc_lattice(3, rho=0.8)
           vel = ms.init_velocities(len(pos), 1.2, rng=rng)
           f_fn = lambda p, box: ms.lj_forces_all_pairs(p, box, rc=2.0, shifted=True)
           f, u, w = f_fn(pos, L)
+          f_cl, u_cl, _ = ms.lj_forces_cell_list(pos, L, rc=2.0, shifted=True)
+          assert np.allclose(f, f_cl) and np.isclose(u, u_cl)
           pos, vel, f, u, w, _ = ms.velocity_verlet_step(pos, vel, f, 0.005, L, f_fn)
           vel = ms.bussi_csvr_thermostat(vel, 1.2, 0.005, 0.05, rng=rng)
-          assert np.isfinite(u) and ms.ARGON.t_to_ps(1.0) > 2.0
-          print("Minimal NumPy-only wheel verified:", ms.__version__)
+          r_g, g_r = ms.compute_rdf(pos, L, n_bins=20)
+          assert np.isfinite(u) and g_r.shape == (20,) and ms.ARGON.t_to_ps(1.0) > 2.0
+          print("Minimal NumPy-only wheel verified:", ms.__version__, ms.__file__)
           '

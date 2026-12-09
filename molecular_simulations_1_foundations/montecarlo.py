@@ -75,16 +75,19 @@ def widom_excess_chemical_potential(
     gen = np.random.default_rng() if rng is None else rng
     beta = 1.0 / T
     n_atoms, dim = pos.shape
-    boltz_sum = 0.0
+    log_weights = np.full(n_insertions, -np.inf, dtype=float)
     # Append a dummy slot for calling lj_single_particle_energy cleanly
     pos_ext = np.vstack([pos, np.zeros((1, dim))])
-    for _ in range(n_insertions):
+    for k in range(n_insertions):
         trial = gen.uniform(0.0, box_L, size=dim)
         du = lj_single_particle_energy(pos_ext, n_atoms, trial, box_L, rc=rc, shifted=shifted)
-        if np.isfinite(du) and beta * du < 50.0:
-            boltz_sum += float(np.exp(-beta * du))
-    avg_boltz = max(boltz_sum / n_insertions, 1e-300)
-    return float(-T * np.log(avg_boltz))
+        if np.isfinite(du):
+            log_weights[k] = -beta * du
+    max_lw = float(np.max(log_weights))
+    if not np.isfinite(max_lw):
+        return float(np.inf)
+    log_mean = max_lw + float(np.log(np.mean(np.exp(log_weights - max_lw))))
+    return float(-T * log_mean)
 
 
 def ising_2d_energy_mag(spins: np.ndarray, J: float = 1.0) -> tuple[float, float]:

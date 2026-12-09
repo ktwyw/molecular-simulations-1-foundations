@@ -38,8 +38,13 @@ def use_style() -> None:
     )
 
 
-def panel_label(ax, text: str, x: float = 0.03, y: float = 0.95, **kwargs) -> None:
-    """Place a bold panel label such as '(a)' in the upper-left corner of an Axes."""
+def panel_label(ax, text: str, x: float | None = None, y: float | None = None, **kwargs) -> None:
+    """Attach a panel label such as '(a)' to the Axes title (or upper-left corner if untitled or x, y given)."""
+    title = ax.get_title() if hasattr(ax, "get_title") else ""
+    if x is None and y is None and not kwargs and title:
+        if not title.lstrip().startswith(text):
+            ax.set_title(f"{text} {title}")
+        return
     opts = {
         "transform": getattr(ax, "transAxes", None),
         "fontsize": 11,
@@ -49,4 +54,4 @@ def panel_label(ax, text: str, x: float = 0.03, y: float = 0.95, **kwargs) -> No
         "bbox": {"facecolor": "white", "alpha": 0.85, "edgecolor": "none", "pad": 1.2},
     }
     opts.update(kwargs)
-    ax.text(x, y, text, **opts)
+    ax.text(0.03 if x is None else x, 0.95 if y is None else y, text, **opts)
